@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { auth } from '../config/firebase';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
@@ -9,13 +10,22 @@ const api = axios.create({
   },
 });
 
-// Add token to requests if available
+// Add Firebase ID token to requests
 api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+  async (config) => {
+    // Get current Firebase user
+    const user = auth.currentUser;
+
+    if (user) {
+      try {
+        // Get fresh ID token (Firebase handles caching and refresh)
+        const token = await user.getIdToken();
+        config.headers.Authorization = `Bearer ${token}`;
+      } catch (error) {
+        console.error('Failed to get Firebase ID token:', error);
+      }
     }
+
     return config;
   },
   (error) => {
@@ -23,29 +33,18 @@ api.interceptors.request.use(
   }
 );
 
-// Handle token refresh on 401
+// Handle authentication errors
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      try {
-        const refreshToken = localStorage.getItem('refresh_token');
-        if (refreshToken) {
-          const response = await axios.post(`${API_BASE_URL}/token/refresh/`, {
-            refresh: refreshToken,
-          });
-          const { access } = response.data;
-          localStorage.setItem('access_token', access);
-          originalRequest.headers.Authorization = `Bearer ${access}`;
-          return api(originalRequest);
-        }
-      } catch (refreshError) {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
+    if (error.response?.status === 401) {
+      // Token expired or invalid - Firebase will handle re-authentication
+      console.error('Authentication error - please login again');
+
+      // Optionally redirect to login
+      if (window.location.pathname !== '/login') {
+        // Don't redirect immediately to avoid loops
+        console.log('User needs to re-authenticate');
       }
     }
     return Promise.reject(error);

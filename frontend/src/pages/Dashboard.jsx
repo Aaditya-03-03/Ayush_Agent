@@ -85,7 +85,7 @@ function Dashboard() {
       });
 
       setAgentProgress({ stage: 'complete', message: 'Pipeline completed successfully', progress: 100 });
-      
+
       setTimeout(() => {
         setPipelineState({
           stage: 'complete',
@@ -108,11 +108,11 @@ function Dashboard() {
     } catch (error) {
       console.error('Pipeline error:', error);
       console.error('Error response:', error.response);
-      
+
       setAgentProgress(null);
-      
+
       let errorMessage = 'Pipeline execution failed';
-      
+
       if (error.response?.data) {
         const data = error.response.data;
         if (typeof data === 'object') {
@@ -123,7 +123,7 @@ function Dashboard() {
       } else if (error.message) {
         errorMessage = error.message;
       }
-      
+
       setPipelineState({
         stage: 'error',
         message: errorMessage,
@@ -181,9 +181,9 @@ function Dashboard() {
     setCreatingPatient(true);
     setPatientError('');
     try {
-      await patientAPI.create({ 
-        name: formData.name, 
-        ayush_id: formData.ayush_id,
+      await patientAPI.create({
+        name: formData.name,
+        ayushId: formData.ayush_id,
         age: parseInt(formData.age)
       });
       await fetchPatients();
@@ -193,33 +193,46 @@ function Dashboard() {
       // Debug: log the actual error
       console.error('Patient creation error:', error);
       console.error('Error response:', error.response);
-      
+
       let errorMessage = 'Error creating patient';
-      
+
       // Check response status
       const status = error.response?.status;
       const data = error.response?.data;
       const contentType = error.response?.headers?.['content-type'] || '';
-      
+
       // Handle 400 Bad Request (validation errors)
       if (status === 400 && data) {
-        if (typeof data === 'object' && !Array.isArray(data)) {
-          // Django REST Framework error format
+        // Node.js backend format: { error: 'Validation error', details: [{field, message}] }
+        if (data.details && Array.isArray(data.details)) {
+          const errors = data.details.map(err => `${err.field}: ${err.message}`);
+          errorMessage = errors.join('; ');
+        }
+        // Check if it's a unique constraint error (Sequelize)
+        else if (data.error && typeof data.error === 'string') {
+          if (data.error.includes('already exists') || data.error.includes('unique')) {
+            errorMessage = 'This AYUSH ID already exists. Please use a different ID.';
+          } else {
+            errorMessage = data.error;
+          }
+        }
+        // Django REST Framework format (legacy)
+        else if (typeof data === 'object' && !Array.isArray(data)) {
           const errors = [];
           let hasDuplicateError = false;
-          
+
           for (const [key, value] of Object.entries(data)) {
             if (Array.isArray(value)) {
               const errorText = value.join(', ');
               const lowerText = errorText.toLowerCase();
-              
+
               // ONLY show "already exists" if:
               // 1. The field is 'ayush_id' AND
               // 2. The error explicitly mentions "already exists" or "unique"
-              if (key === 'ayush_id' && 
-                  (lowerText.includes('already exists') || 
-                   lowerText.includes('unique') ||
-                   lowerText.includes('duplicate'))) {
+              if (key === 'ayush_id' &&
+                (lowerText.includes('already exists') ||
+                  lowerText.includes('unique') ||
+                  lowerText.includes('duplicate'))) {
                 errors.push(`AYUSH ID: This ID already exists. Please use a different one.`);
                 hasDuplicateError = true;
               } else {
@@ -228,10 +241,10 @@ function Dashboard() {
               }
             } else if (typeof value === 'string') {
               const lowerValue = value.toLowerCase();
-              if (key === 'ayush_id' && 
-                  (lowerValue.includes('already exists') || 
-                   lowerValue.includes('unique') ||
-                   lowerValue.includes('duplicate'))) {
+              if (key === 'ayush_id' &&
+                (lowerValue.includes('already exists') ||
+                  lowerValue.includes('unique') ||
+                  lowerValue.includes('duplicate'))) {
                 errors.push('AYUSH ID: This ID already exists. Please use a different one.');
                 hasDuplicateError = true;
               } else {
@@ -248,9 +261,9 @@ function Dashboard() {
             // Parse HTML to find actual error
             const lowerData = data.toLowerCase();
             // Only show duplicate if it's clearly an IntegrityError about unique constraint
-            if (lowerData.includes('integrityerror') && 
-                lowerData.includes('unique constraint') &&
-                (lowerData.includes('ayush_id') || lowerData.includes('ayush'))) {
+            if (lowerData.includes('integrityerror') &&
+              lowerData.includes('unique constraint') &&
+              (lowerData.includes('ayush_id') || lowerData.includes('ayush'))) {
               errorMessage = 'This AYUSH ID already exists. Please use a different ID.';
             } else {
               // Generic server error
@@ -262,13 +275,13 @@ function Dashboard() {
         } else {
           errorMessage = JSON.stringify(data);
         }
-      } 
+      }
       // Handle 500 Internal Server Error (might be IntegrityError)
       else if (status === 500 && contentType.includes('text/html')) {
         // Check HTML content for IntegrityError
         const responseText = typeof data === 'string' ? data : '';
-        if (responseText.includes('IntegrityError') && 
-            (responseText.includes('UNIQUE constraint') || responseText.includes('already exists'))) {
+        if (responseText.includes('IntegrityError') &&
+          (responseText.includes('UNIQUE constraint') || responseText.includes('already exists'))) {
           errorMessage = 'This AYUSH ID already exists. Please use a different ID.';
         } else {
           errorMessage = 'A server error occurred. Please try again or contact support.';
@@ -282,7 +295,7 @@ function Dashboard() {
       else if (error.message) {
         errorMessage = error.message;
       }
-      
+
       setPatientError(errorMessage);
     } finally {
       setCreatingPatient(false);
@@ -318,7 +331,7 @@ function Dashboard() {
                   onClick={() => setSelectedPatient(patient)}
                 >
                   <div className="patient-name">{patient.name}</div>
-                  <div className="patient-id">ID: {patient.ayush_id}</div>
+                  <div className="patient-id">ID: {patient.ayushId}</div>
                 </div>
               ))}
               {patients.length === 0 && (
@@ -335,7 +348,7 @@ function Dashboard() {
                 <h2>Run Diagnosis Pipeline</h2>
                 <div className="pipeline-form">
                   <div className="form-group">
-                    <label>Patient: {selectedPatient.name} (ID: {selectedPatient.ayush_id})</label>
+                    <label>Patient: {selectedPatient.name} (ID: {selectedPatient.ayushId})</label>
                   </div>
                   <div className="form-group">
                     <label htmlFor="rawText">Clinical Text / Symptoms</label>
@@ -370,7 +383,7 @@ function Dashboard() {
               {(agentProgress || pipelineState) && (
                 <div className="pipeline-status">
                   <h3>Agent Pipeline Status</h3>
-                  
+
                   {agentProgress && (
                     <div className="agent-progress-container">
                       <div className="progress-steps">
@@ -472,9 +485,8 @@ function Dashboard() {
                                 {pipelineState.result.manual_review_candidates.map((candidate) => (
                                   <label
                                     key={`${candidate.code}-${candidate.source_term}`}
-                                    className={`manual-option ${
-                                      manualSelection?.code === candidate.code ? 'active' : ''
-                                    }`}
+                                    className={`manual-option ${manualSelection?.code === candidate.code ? 'active' : ''
+                                      }`}
                                   >
                                     <input
                                       type="radio"

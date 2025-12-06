@@ -1,0 +1,117 @@
+=== Testing Pipeline ===
+
+Testing with: Jwara
+
+Mapping node error: 'charmap' codec can't encode character '\U0001f50d' in position 0: character maps to <undefined>
+
+=== PIPELINE RESULT ===
+{
+  "raw_text": "Jwara",
+  "ayush_term": "Jwara (Fever)",
+  "candidates": [],
+  "best": {
+    "code": "UNK",
+    "title": "Unknown"
+  },
+  "confidence": 0.0,
+  "reason": "No mapping candidates found",
+  "needs_human_review": true,
+  "needs_manual_review": true,
+  "review_reasons": [
+    "Mapping agent failed; manual review required."
+  ],
+  "mapping_source": "error",
+  "fhir": {
+    "resourceType": "Condition",
+    "id": "cdc2100c-1b13-404b-ad5f-190f809c7eb5",
+    "code": {
+      "coding": [
+        {
+          "system": "ICD-11",
+          "code": "UNK",
+          "display": "Unknown"
+        },
+        {
+          "system": "AYUSH",
+          "code": "Jwara (Fever)"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/test"
+    },
+    "onsetDateTime": "2025-12-06T08:32:34.379259Z",
+    "note": [
+      {
+        "text": "No mapping candidates found"
+      }
+    ],
+    "confidence": 0.0
+  },
+  "pushed": false,
+  "push_response": null,
+  "provenance": [
+    {
+      "step": "extract",
+      "value": "Jwara (Fever)"
+    },
+    {
+      "step": "mapping",
+      "error": "'charmap' codec can't encode character '\\U0001f50d' in position 0: character maps to <undefined>"
+    },
+    {
+      "step": "manual_review",
+      "value": [
+        "Mapping agent failed; manual review required."
+      ]
+    },
+    {
+      "step": "validation",
+      "value": {
+        "best": {
+          "code": "UNK",
+          "title": "Unknown"
+        },
+        "confidence": 0.0,
+        "reason": "No mapping candidates found",
+        "needs_human_review": true
+      }
+    },
+    {
+      "step": "output",
+      "value": {
+        "fhir": {
+          "resourceType": "Condition",
+          "id": "cdc2100c-1b13-404b-ad5f-190f809c7eb5",
+          "code": {
+            "coding": [
+              {
+                "system": "ICD-11",
+                "code": "UNK",
+                "display": "Unknown"
+              },
+              {
+                "system": "AYUSH",
+                "code": "Jwara (Fever)"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/test"
+          },
+          "onsetDateTime": "2025-12-06T08:32:34.379259Z",
+          "note": [
+            {
+              "text": "No mapping candidates found"
+            }
+          ],
+          "confidence": 0.0
+        },
+        "pushed": false,
+        "push_response": null
+      }
+    }
+  ],
+  "patient_ref": "Patient/test",
+  "auto_push": false
+}

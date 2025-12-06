@@ -38,7 +38,7 @@ db.sqlite3
 /staticfiles
 
 # Environment variables and secrets
-.env
+#.env
 
 # VSCode or JetBrains IDE config
 .vscode/
